@@ -126,14 +126,20 @@ def anotar(titulo, texto, nivel="notice"):
     print(f"::{nivel} title={titulo}::{texto}", flush=True)
 
 
-anotar(f"resultado {os.environ['ALVO']} {'FALHOU' if falhou else 'PASSOU'}", relatorio[:30000])
+# O GitHub corta cada anotação em 4096 caracteres e aceita 10 por etapa.
+def anotar_em_partes(titulo, texto, maximo):
+    for n, i in enumerate(range(0, min(len(texto), 3900 * maximo), 3900)):
+        anotar(f"{titulo} parte {n}", texto[i : i + 3900])
+
+
+anotar_em_partes(f"resultado {os.environ['ALVO']} {'FALHOU' if falhou else 'PASSOU'}", relatorio, 3)
 if imagem:
     from PIL import Image
 
     (saida / "imagem.png").write_bytes(base64.b64decode(imagem))
     quadro = Image.open(io.BytesIO(base64.b64decode(imagem))).convert("RGB")
-    quadro.thumbnail((384, 384))
+    quadro.thumbnail((320, 320))
     memoria = io.BytesIO()
-    quadro.save(memoria, "JPEG", quality=70)
-    anotar(f"imagem {os.environ['ALVO']}", base64.b64encode(memoria.getvalue()).decode())
+    quadro.save(memoria, "JPEG", quality=60)
+    anotar_em_partes(f"imagem {os.environ['ALVO']}", base64.b64encode(memoria.getvalue()).decode(), 6)
 sys.exit(1 if falhou else 0)
